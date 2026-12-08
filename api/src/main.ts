@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildApp } from "./server.js";
+import { resolveEdition } from "./edition.js";
 
 const repoRoot = fileURLToPath(new URL("../..", import.meta.url));
 
@@ -33,15 +34,22 @@ function resolveStaticDir(): string | undefined {
   return dir;
 }
 
+// EDITION=educational arms the Legal-scoped refusals (no pre-seed, no
+// own-wallet, corpus-only targets, no /validate or /derive, watchlist off).
+const edition = resolveEdition(process.env.EDITION);
+
 const app = await buildApp({
   cliPath: resolveCliPath(),
   runsDir: path.join(repoRoot, "api", "runs"),
   staticDir: resolveStaticDir(),
+  edition,
 });
 
 try {
   await app.listen({ port, host });
-  console.log(`quantum-cracker api listening on http://${host}:${port}`);
+  console.log(
+    `quantum-cracker api (${edition} edition) listening on http://${host}:${port}`,
+  );
 } catch (err) {
   console.error(err);
   process.exit(1);

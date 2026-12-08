@@ -7,12 +7,11 @@ import {
   getSystem,
   startCrack,
   validateAddress,
-  wsUrl,
 } from "./api";
 import { FALLBACK_PER_CORE_RATE, estimateAggregateRate, etaSeconds } from "./estimate";
 import { LOTTERY_ODDS_NOTE, TICKER_LIMIT, VALIDATE_DEBOUNCE_MS } from "./constants";
-import { emptyRunUiState, foldMessage, type RunUiState } from "./reducer";
-import type { Chain, CorpusDoc, Mode, ServerMessage, SystemInfo, TargetVerdict } from "./types";
+import type { Chain, CorpusDoc, Mode, SystemInfo, TargetVerdict } from "./types";
+import { useRunFeed } from "./useRunFeed";
 import type { CustomWalletSelection } from "./components/CustomWalletPanel";
 import { Header } from "./components/Header";
 import { AddressPanel } from "./components/AddressPanel";
@@ -27,49 +26,6 @@ import { ResultPanel } from "./components/ResultPanel";
 import { Infeasibility } from "./components/Infeasibility";
 
 const DEFAULT_WORKERS = 8;
-
-/** Live WS feed folded into UI state; capped auto-reconnect with backoff. */
-function useRunFeed(): RunUiState {
-  const [state, setState] = useState<RunUiState>(emptyRunUiState);
-  useEffect(() => {
-    let disposed = false;
-    let socket: WebSocket | null = null;
-    let attempts = 0;
-    const connect = () => {
-      if (disposed) return;
-      socket = new WebSocket(wsUrl());
-      socket.onmessage = (event: MessageEvent) => {
-        try {
-          const msg = JSON.parse(event.data as string) as ServerMessage;
-          setState((prev) => foldMessage(prev, msg));
-        } catch (err) {
-          setState((prev) => ({
-            ...prev,
-            socketError: `unparseable live-feed message: ${String(err)}`,
-          }));
-        }
-      };
-      socket.onclose = () => {
-        if (disposed) return;
-        attempts += 1;
-        if (attempts <= 5) {
-          setTimeout(connect, Math.min(2000 * attempts, 10_000));
-        } else {
-          setState((prev) => ({
-            ...prev,
-            socketError: "live feed disconnected after several retries — reload to reconnect",
-          }));
-        }
-      };
-    };
-    connect();
-    return () => {
-      disposed = true;
-      socket?.close();
-    };
-  }, []);
-  return state;
-}
 
 export default function App() {
   const [chain, setChain] = useState<Chain>("bitcoin");

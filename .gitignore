@@ -13,3 +13,4 @@ sweep.json
 node_modules/
 .vite/
 api/runs/
+dist-edu/

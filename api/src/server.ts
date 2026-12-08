@@ -38,6 +38,14 @@ import {
   type WordlistDoc,
 } from "./cli.js";
 import { RunManager } from "./runManager.js";
+import {
+  EDU_CUSTOM_WALLET_REFUSAL,
+  EDU_DERIVE_REFUSAL,
+  EDU_PRESEED_REFUSAL,
+  EDU_VALIDATE_REFUSAL,
+  educationalAddressRefusal,
+  type Edition,
+} from "./edition.js";
 import type {
   Chain,
   CustomWalletProvenance,
@@ -72,6 +80,13 @@ export interface BuildAppOptions {
    * static wildcard; unmatched page requests fall back to index.html.
    */
   staticDir?: string;
+  /**
+   * "educational" arms the Legal-scoped refusals: no pre-seed mode, no
+   * own-wallet runs, no non-corpus address targets, no /validate or /derive,
+   * and the discovery watchlist is never loaded. Default: "demo" (unchanged
+   * behavior).
+   */
+  edition?: Edition;
 }
 
 interface CustomWalletBody {
@@ -413,6 +428,14 @@ export async function buildApp(
   const sysInfo = options.systemInfoFn ?? systemInfo;
   const clients = new Set<WebSocket>();
 
+  // Educational edition: the discovery watchlist is NEVER loaded — every run
+  // gets path/size null ("discovery off"), disclosed in the run response.
+  const isEdu = options.edition === "educational";
+  const watchlistForRun = async (): Promise<{
+    path: string | null;
+    size: number | null;
+  }> => (isEdu ? { path: null, size: null } : ensureWatchlist());
+
   // The engine's own BIP-39 list, fetched once: the single source of truth
   // for limited-keyspace pool configs.
   let wordlistCache: WordlistDoc | null = null;
@@ -561,6 +584,11 @@ export async function buildApp(
       },
     },
     async (req, reply) => {
+      // Educational edition: there is no address input in this build —
+      // validation of arbitrary addresses is refused outright.
+      if (isEdu) {
+        return reply.code(403).send({ error: EDU_VALIDATE_REFUSAL });
+      }
       const { address } = req.body as { address: string };
       try {
         const verdicts = await validateAddresses(options.cliPath, [address]);
@@ -595,6 +623,11 @@ export async function buildApp(
       },
     },
     async (req, reply) => {
+      // Educational edition: no seed phrases or private keys are ever
+      // accepted — derivation is refused outright.
+      if (isEdu) {
+        return reply.code(403).send({ error: EDU_DERIVE_REFUSAL });
+      }
       const { mnemonic, passphrase } = req.body as {
         mnemonic: string;
         passphrase?: string;
@@ -643,6 +676,18 @@ export async function buildApp(
     async (req, reply) => {
       const body = req.body as CrackBody;
       const sys = sysInfo();
+
+      // Educational edition: pre-seed mode does not exist here — the
+      // Satoshi-era P2PK dataset is never loaded in this build.
+      if (isEdu && body.mode === "preseed") {
+        return reply.code(403).send({ error: EDU_PRESEED_REFUSAL });
+      }
+      // Educational edition: no own-wallet flow — no seed phrases, no
+      // private keys, no derivation proofs against anything but the
+      // request's own synthetic corpus targets.
+      if (isEdu && body.customWallet !== undefined) {
+        return reply.code(403).send({ error: EDU_CUSTOM_WALLET_REFUSAL });
+      }
 
       if (runManager.activeRunId) {
         return reply.code(409).send({
@@ -962,6 +1007,23 @@ export async function buildApp(
           });
         }
 
+        // Educational edition: the ONLY permitted targets are the bundled
+        // synthetic demo wallets. Checked before engine validation — a real
+        // address is refused on contact, not validated and then run.
+        if (isEdu) {
+          const corpusDoc = await ensureCorpus();
+          const inCorpus = corpusDoc.wallets.some((wallet) =>
+            Object.values(wallet.addresses).some(
+              (a) => a.toLowerCase() === address.toLowerCase(),
+            ),
+          );
+          if (!inCorpus) {
+            return reply
+              .code(403)
+              .send({ error: educationalAddressRefusal(address) });
+          }
+        }
+
         // Engine-backed validation: malformed fails decode here.
         let verdict: TargetVerdict;
         try {
@@ -1024,10 +1086,11 @@ export async function buildApp(
 
       // Address-only lotteries (classic or quantum — the classical legs are
       // the same lottery class): ANY valid address, consented odds, the
-      // calibration phrase pinned first, discovery watchlist armed. This is
+      // calibration phrase pinned first, discovery watchlist per edition
+      // (off in the educational edition). This is
       // the only address-only path — no bounded corpus sweep exists here.
       if (probe !== null) {
-        const wl = await ensureWatchlist();
+        const wl = await watchlistForRun();
         const report = runManager.startLottery(
           {
             runId,
@@ -1075,7 +1138,7 @@ export async function buildApp(
           LOTTERY_DRAWS_MAX,
         );
         const seed = newSeed();
-        const wl = await ensureWatchlist();
+        const wl = await watchlistForRun();
         const note =
           body.mode === "quantum"
             ? `${lotteryNote(pinnedIsUserPhrase, wl.size)} ${QUANTUM_MODE_NOTE}`
@@ -1148,7 +1211,7 @@ export async function buildApp(
       const rawCandidates = limitedKeyspace.rawAssemblies;
       const ranges = splitSpace(limitedKeyspace.prefixes, workers);
 
-      const wl = await ensureWatchlist();
+      const wl = await watchlistForRun();
       const report = runManager.startClassic(
         {
           runId,

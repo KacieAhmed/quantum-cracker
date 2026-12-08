@@ -9,19 +9,33 @@ interface HeaderProps {
   onMode: (mode: Mode) => void;
   /** Toggles lock while a run is active — mid-run switching would strand the lanes view. */
   disabled: boolean;
+  /**
+   * Edition overrides (Educational Edition only). Defaults keep the demo
+   * build's rendered header byte-identical.
+   */
+  title?: string;
+  subtitle?: string;
+  /** Mode toggle options; defaults to every mode the demo build offers. */
+  modes?: readonly Mode[];
 }
 
-export function Header({ chain, mode, onChain, onMode, disabled }: HeaderProps) {
+export function Header({
+  chain,
+  mode,
+  onChain,
+  onMode,
+  disabled,
+  title = "Quantum Cracker",
+  subtitle = "Educational demo — bundled keyspaces only. Real wallets are unreachable, classically and quantumly.",
+  modes = MODES,
+}: HeaderProps) {
   return (
     <header className="header">
       <div className="brand">
         <span className="brand-mark">⚛</span>
         <div>
-          <h1>Quantum Cracker</h1>
-          <p className="brand-sub">
-            Educational demo — bundled keyspaces only. Real wallets are
-            unreachable, classically and quantumly.
-          </p>
+          <h1>{title}</h1>
+          <p className="brand-sub">{subtitle}</p>
         </div>
       </div>
       <div className="toggles">
@@ -33,7 +47,7 @@ export function Header({ chain, mode, onChain, onMode, disabled }: HeaderProps) 
           ariaLabel="Chain"
         />
         <Segmented
-          options={MODES}
+          options={modes}
           value={mode}
           onSelect={onMode}
           disabled={disabled}

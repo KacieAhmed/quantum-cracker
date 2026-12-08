@@ -841,3 +841,51 @@ h2 {
   padding-left: 10px;
   margin-top: 10px;
 }
+
+/* ── Educational Edition ───────────────────────────────────────────────── */
+
+/* Persistent top banner — present in every view of this build. */
+.edition-banner {
+  background: var(--ok);
+  color: var(--bg);
+  text-align: center;
+  padding: 8px 16px;
+  font-weight: 600;
+  font-size: 0.9rem;
+  letter-spacing: 0.02em;
+}
+
+/* Demo / About view switch under the header. */
+.edu-view-switch {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  padding: 10px 0 0;
+}
+
+/* The toy-ECDLP panel sits alone below the run sections. */
+.ecdlp-panel {
+  margin-top: 16px;
+}
+
+/* The always-visible odds disclosure above the start button. */
+.lottery-disclosure {
+  border-left: 3px solid var(--ok);
+  padding-left: 10px;
+  margin: 12px 0;
+}
+
+/* About/Compliance page container. */
+.compliance-page {
+  max-width: 860px;
+  margin: 16px auto;
+}
+
+.compliance-section {
+  margin: 14px 0 0;
+}
+
+.compliance-section h3 {
+  margin: 0 0 6px;
+  font-size: 1rem;
+}

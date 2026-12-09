@@ -1002,8 +1002,9 @@ export async function buildApp(
         const address = body.address?.trim() ?? "";
         if (address === "") {
           return reply.code(422).send({
-            error:
-              "address is required — or supply customWallet to derive the target from your own seed phrase",
+            error: isEdu
+              ? "address is required — pick one of the bundled synthetic demo wallets (GET /corpus); the Educational Edition accepts no other targets"
+              : "address is required — or supply customWallet to derive the target from your own seed phrase",
           });
         }
 

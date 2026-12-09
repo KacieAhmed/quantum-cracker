@@ -1,12 +1,12 @@
 /**
- * Legal-condition pins for the Educational Edition:
+ * Legal-condition pins for the Educational Edition (narrowed scope):
  *  1. the personal-educational banner and compliance copy render;
- *  2. the compliance page states the scope in plain language (synthetic
- *     keys and toy curves only; no real Bitcoin touched; no demonstrated
- *     ability to compromise actual Bitcoin keys or wallets);
- *  3. the educational build excludes real-address entry (no text input
- *     for targets, no pre-seed mode);
- *  4. zero occurrences of the employer's name anywhere in the edu source.
+ *  2. the compliance page states the scope in plain language and carries
+ *     the real-scale infeasibility numbers (2^128, expected wait);
+ *  3. the main view is one fixed demo — NO chain/mode toggles, NO search
+ *     machinery, no input of any kind;
+ *  4. the Grover centerpiece renders with the honest framing;
+ *  5. zero occurrences of the employer's name anywhere in the edu source.
  */
 import { readFileSync, readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -28,8 +28,8 @@ function complianceHtml(): string {
 }
 
 function eduAppHtml(): string {
-  // Server render: effects (API fetches, the WebSocket) never fire — this
-  // exercises the pre-run layout: banner, header, picker, disclosures, panel.
+  // Server render: effects (the Grover reveal loop) never fire — this
+  // exercises the idle layout: banner, header, nav, both demo panels.
   return renderToStaticMarkup(<EduApp />);
 }
 
@@ -48,7 +48,6 @@ describe("edition identity", () => {
 describe("compliance copy", () => {
   it("renders the About/Compliance page with all sections", () => {
     const html = complianceHtml();
-    // Static markup escapes the ampersand in the heading.
     expect(html).toContain("About &amp; compliance");
     for (const section of COMPLIANCE_SECTIONS) {
       expect(html).toContain(section.heading);
@@ -68,28 +67,59 @@ describe("compliance copy", () => {
     );
   });
 
-  it("keeps the honest infeasibility disclosures (2^128 work factor)", () => {
+  it("carries the real-scale infeasibility disclosures (moved out of the main view)", () => {
     const html = complianceHtml();
     expect(html).toContain("2^128");
-    expect(html).toContain("classical simulation");
-  });
-
-  it("labels the toy curve breakable BY DESIGN and the panel classical", () => {
-    const html = eduAppHtml();
-    expect(html).toContain("breakable BY DESIGN");
-    expect(html).toContain("classical simulation");
+    expect(html).toContain("~2^64 oracle calls");
+    expect(html).toContain("~10^28 years");
   });
 });
 
-describe("educational build excludes real-address entry", () => {
-  it("renders no text input — the only target source is the corpus picker", () => {
+describe("the main view is one fixed demo", () => {
+  it("has no chain or mode toggles — nothing to switch", () => {
+    const html = eduAppHtml();
+    expect(html).not.toContain('aria-label="Chain"');
+    expect(html).not.toContain('aria-label="Mode"');
+  });
+
+  it("has no search machinery — no picker, no lottery, no start-search flow", () => {
+    const html = eduAppHtml();
+    expect(html).not.toContain("Start search");
+    expect(html).not.toContain("lottery");
+    expect(html).not.toContain("draws/sec");
+  });
+
+  it("keeps the lottery framing out of the main view — real-scale numbers live on the compliance page", () => {
+    const html = eduAppHtml();
+    // A one-clause honest scale note is fine; the phrase-space lottery
+    // framing (full odds table, checksum-valid counts) is not.
+    expect(html).not.toContain("3.4×10^38");
+    expect(html).not.toContain("checksum-valid");
+    expect(complianceHtml()).toContain("2^128 ≈ 3.4×10^38");
+  });
+
+  it("renders no input of any kind", () => {
     expect(eduAppHtml()).not.toContain("<input");
   });
 
-  it("offers only classic/quantum modes — pre-seed does not exist in this build", () => {
-    const shell = readFileSync(path.join(EDU_DIR, "EduApp.tsx"), "utf8");
-    expect(shell).toContain('"classic", "quantum"');
-    expect(shell).not.toContain('"preseed"');
+  it("the removed corpus-picker component no longer exists in this build", () => {
+    expect(readdirSync(EDU_DIR)).not.toContain("EduCorpusPanel.tsx");
+  });
+});
+
+describe("the Grover centerpiece", () => {
+  it("presents the Bitcoin TEST keyspace and the exact simulation honestly", () => {
+    const html = eduAppHtml();
+    expect(html).toContain("Grover");
+    expect(html).toContain("TEST keyspace");
+    expect(html).toContain("4,096 candidates");
+    expect(html).toContain("simulated statevector, 4,096 amplitudes");
+  });
+
+  it("offers exactly one run button and no other controls", () => {
+    const html = eduAppHtml();
+    expect(html).toContain('aria-label="Run the 12-qubit simulation"');
+    expect(html).not.toContain('aria-label="Mode"');
   });
 });
 

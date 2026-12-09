@@ -889,3 +889,8 @@ h2 {
   margin: 0 0 6px;
   font-size: 1rem;
 }
+
+/* Educational Grover panel: wraps the exact-probability meter. */
+.grover-meter-block {
+  margin: 12px 0;
+}

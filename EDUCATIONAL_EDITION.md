@@ -1,4 +1,4 @@
-# Quantum Cracker — Educational Edition
+# Quantum Search Demo — Educational Edition
 
 A personal educational project by Kacie Ahmed. Not affiliated with any
 employer. A separate build/config variant of the same codebase as the main

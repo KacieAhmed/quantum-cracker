@@ -7,7 +7,7 @@
  */
 
 /** In-app name for this edition (header and build output). */
-export const EDITION_TITLE = "Quantum Cracker — Educational Edition";
+export const EDITION_TITLE = "Quantum Search Demo — Educational Edition";
 
 /** Persistent top banner — always rendered, every view. */
 export const EDITION_BANNER =
@@ -24,7 +24,7 @@ export const COMPLIANCE_SECTIONS: ReadonlyArray<{
   {
     heading: "What this is",
     paragraphs: [
-      "Quantum Cracker — Educational Edition is a personal educational project by Kacie Ahmed. It is not affiliated with any employer, and it speaks only for the author.",
+      "Quantum Search Demo — Educational Edition is a personal educational project by Kacie Ahmed. It is not affiliated with any employer, and it speaks only for the author.",
       "Everything here runs on synthetic keys and toy curves only: the Grover panel searches a 4,096-candidate synthetic Bitcoin TEST keyspace with an exact 12-qubit statevector simulation, and the toy curve in the ECDLP panel is a ~32-bit field chosen so that it is broken BY DESIGN in seconds.",
     ],
   },

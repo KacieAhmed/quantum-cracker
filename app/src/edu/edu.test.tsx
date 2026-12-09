@@ -34,8 +34,8 @@ function eduAppHtml(): string {
 }
 
 describe("edition identity", () => {
-  it("names the app 'Quantum Cracker — Educational Edition'", () => {
-    expect(EDITION_TITLE).toBe("Quantum Cracker — Educational Edition");
+  it("names the app 'Quantum Search Demo — Educational Edition'", () => {
+    expect(EDITION_TITLE).toBe("Quantum Search Demo — Educational Edition");
   });
 
   it("renders the persistent personal-educational banner in every view", () => {
